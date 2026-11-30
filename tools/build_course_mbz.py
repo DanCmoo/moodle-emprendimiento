@@ -70,6 +70,11 @@ RESOURCE_UPDATES = {
         "intro": "Caso aplicado de financiación de emprendimientos tecnológicos. Revisa las etapas, alternativas y criterios antes de preparar tu propuesta.",
         "files": ["Grupo_12_Tarea_10/Caso de Financiacion.pdf"],
     },
+    "resource_543198": {
+        "name": "Emprendimiento en Ingeniería de Sistemas · Caso Neivor",
+        "intro": "Lectura en línea sobre emprendimiento tecnológico, sectores de oportunidad y un caso de digitalización de la administración residencial.",
+        "files": ["generated/casos-exito-emprendimiento.html"],
+    },
     "resource_543209": {
         "name": "Plan de negocio dinámico para TI",
         "intro": "Herramienta editable para formular hipótesis, validar con clientes, medir resultados e iterar un emprendimiento de TI.",
@@ -206,6 +211,10 @@ def make_generated() -> dict[str, bytes]:
     add("generated/fintech-legaltech-insurtech.html", fintech, "Fintech, Legaltech e Insurtech")
     add("generated/regtech-proptech-wealthtech.html", regtech, "Regtech, Proptech y Wealthtech")
     add("generated/plantilla-plan-sector.html", template, "Del sector tecnológico al plan de negocio")
+    casepage = ROOT / "tools" / "course_pages" / "casos-exito-emprendimiento.html"
+    if not casepage.is_file():
+        raise FileNotFoundError(f"Falta la lectura en línea requerida: {casepage.relative_to(ROOT)}")
+    generated["generated/casos-exito-emprendimiento.html"] = casepage.read_bytes()
     html_plan = generated["generated/plan-trabajo.html"].decode("utf-8")
     html_plan = html_plan.replace("</body>", f'<figure style="margin:1.5rem 0;text-align:center"><img src="{pluginfile("PlanDeTrabajoImagen.png")}" alt="Infografía del plan de trabajo" style="max-width:100%;height:auto"><figcaption>Infografía del plan de trabajo</figcaption></figure></body>')
     generated["generated/plan-trabajo.html"] = html_plan.encode("utf-8")
@@ -240,7 +249,10 @@ def get_text(root: ET.Element, path: str, default: str = "") -> str:
 
 
 def xml_bytes(root: ET.Element) -> bytes:
-    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    # Moodle 5.1's backup-format detector expects the standard declaration
+    # spelling; ElementTree otherwise emits single quotes and lowercase UTF-8.
+    body = ET.tostring(root, encoding="utf-8", xml_declaration=False)
+    return b'<?xml version="1.0" encoding="UTF-8"?>\n' + body
 
 
 def build(source: Path, output: Path) -> None:
@@ -434,6 +446,9 @@ def build(source: Path, output: Path) -> None:
             res = activity.find("resource")
             _, context_id, _ = activity_context(activity_dir)
             remove_area_files(context_id, "mod_resource", "content", activity_dir)
+            name = res.find("name")
+            if name is not None:
+                name.text = spec["name"]
             names_added = []
             for relpath in spec["files"]:
                 if relpath.startswith("generated/") and relpath not in generated:

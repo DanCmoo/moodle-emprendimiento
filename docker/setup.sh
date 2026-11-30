@@ -27,7 +27,9 @@ export MOODLE_DOCKER_DB=mariadb
 export MOODLE_DOCKER_DB_VERSION=11.4
 export MOODLE_DOCKER_PHP_VERSION=8.3
 cd "$docker_repo"
-./bin/moodle-docker-compose up -d
+# Start only the Moodle runtime services. Selenium and external test services are
+# available when needed, but are unnecessary for course authoring and preview.
+./bin/moodle-docker-compose up -d db webserver mailpit
 ./bin/moodle-docker-wait-for-db
 
 echo 'Moodle local está iniciado. Primera vez: sigue el comando de instalación en README.md. URL: http://localhost:8000'
